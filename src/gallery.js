@@ -1,0 +1,42 @@
+(() => {
+ const labels={details:'详情',copy:'复制',download:'下载',edit:'编辑',collect:'收藏',delete:'删除'};
+ const icons={details:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5V4H4v12h1"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',edit:'<path d="m4 16-1 5 5-1L21 7l-4-4ZM14 6l4 4"/>',collect:'<path d="m12 3 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/>',delete:'<path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/>'};
+ function buttons(attr,withText=false){return Object.keys(labels).map(a=>`<button type="button" ${attr}="${a}" title="${labels[a]}" aria-label="${labels[a]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[a]}</svg>${withText?`<span>${labels[a]}</span>`:''}</button>`).join('');}
+ function items(grid){return [...grid.querySelectorAll('[data-work-id]')];}
+ function gridFor(toolbar){return toolbar.closest('#historyPage')?$('#historyGrid'):$('#resultGrid');}
+ function currentIds(toolbar){return items(gridFor(toolbar)).map(c=>c.dataset.workId).filter(id=>selectedWorks.has(id));}
+ function sync(){for(const card of $$('[data-work-id]')){const value=selectedWorks.has(card.dataset.workId);card.classList.toggle('picked',value);card.querySelector('input').checked=value;}for(const bar of $$('.batch-actions')){const n=currentIds(bar).length;bar.querySelector('output').textContent=n?`已选 ${n} 张`:'';bar.querySelectorAll('[data-bulk]').forEach(b=>b.disabled=!n);}}
+ let detailItems=[],detailAt=0;
+ function element(tag,cls,text){const node=document.createElement(tag);if(cls)node.className=cls;if(text!=null)node.textContent=text;return node;}
+ function paintDetails(){const r=detailItems[detailAt],content=$('#detailsContent');if(!r)return;$('#detailsNav').hidden=detailItems.length<2;$('#detailsIndex').textContent=`${detailAt+1} / ${detailItems.length}`;$('#prevDetail').disabled=detailAt===0;$('#nextDetail').disabled=detailAt===detailItems.length-1;
+ const preview=element('div','detail-preview'),img=element('img');img.alt='最终输出图';img.src=r.url||'';img.onerror=()=>preview.replaceChildren(element('p','','图片文件无法读取'));preview.append(img);
+ const main=element('div','detail-info'),spec=element('section','detail-section'),dl=element('dl','detail-specs');const format=s=>String(s||'—').replace(/(\d+)x(\d+)/i,'$1 × $2 像素');const date=new Date(r.createdAt);for(const [key,val] of [['最终输出',format(r.size)],['请求尺寸',format(r.requestedSize)],['接口返回',format(r.sourceSize||r.size)],['创建时间',Number.isNaN(+date)?'—':date.toLocaleString('zh-CN')],['收藏位置',window.workActions.folderName(r.id)||'未收藏']]){const item=element('div','detail-field');item.append(element('dt','',key),element('dd','',val));dl.append(item);}spec.append(element('h3','','规格信息'),dl);main.append(spec);
+ if(r.warning){const notice=element('section','detail-section detail-notice');notice.append(element('h3','','尺寸说明'),element('p','',r.warning));main.append(notice);}
+ const prompt=element('section','detail-section detail-prompt'),heading=element('header','detail-prompt-head'),copy=element('button','','复制提示词');copy.type='button';copy.disabled=!r.prompt;copy.onclick=()=>act(async()=>{await navigator.clipboard.writeText(r.prompt);copy.textContent='已复制';});heading.append(element('h3','','生成提示词'),copy);prompt.append(heading,element('pre','',r.prompt||'没有提示词'));main.append(prompt);content.replaceChildren(preview,main);content.scrollTop=0;}
+ function details(ids){const wanted=new Set(ids);detailItems=history.filter(r=>wanted.has(r.id));if(!detailItems.length)return;detailAt=0;paintDetails();$('#detailsDialog').showModal();}
+ $('#prevDetail').onclick=()=>{if(detailAt>0){detailAt--;paintDetails();}};$('#nextDetail').onclick=()=>{if(detailAt<detailItems.length-1){detailAt++;paintDetails();}};
+ async function run(action,ids){if(!ids.length)return;switch(action){case 'details':details(ids);break;case 'copy':if(ids.length===1){await window.api.copyWork(ids[0]);toast('已复制最终输出图');}else{await window.api.copyWorks(ids);toast(`已复制 ${ids.length} 个图片文件，可在资源管理器粘贴`);}break;case 'download':if(ids.length===1)await window.api.download(ids[0]);else{const r=await window.api.downloadWorks(ids);if(r)toast(`已下载 ${r.copied} 张${r.failed?`，失败 ${r.failed} 张`:''}`);}break;case 'edit':await window.workActions.editWorks(ids);break;case 'collect':window.workActions.collectWorks(ids);break;case 'delete':{if(!confirm(`移除 ${ids.length} 幅作品的历史记录？磁盘图片保留。`))return;const set=new Set(ids);window.workActions.update(await window.api.deleteHistory(ids));if($('#viewer').open&&set.has(current?.id))$('#viewer').close();history=history.filter(r=>!set.has(r.id));ids.forEach(id=>selectedWorks.delete(id));renderHistory();break;}}}
+ for(const bar of $$('.batch-actions')){bar.insertAdjacentHTML('beforeend',buttons('data-bulk')+'<output></output>');bar.addEventListener('click',e=>{const action=e.target.closest('[data-bulk]')?.dataset.bulk;if(action)act(()=>run(action,currentIds(bar)));else if(e.target.closest('[data-select-all]')){selectedWorks.clear();items(gridFor(bar)).forEach(c=>selectedWorks.add(c.dataset.workId));sync();}else if(e.target.closest('[data-select-none]')){selectedWorks.clear();sync();}});}
+ $('#closeDetails').onclick=()=>$('#detailsDialog').close();
+ for(const grid of [$('#historyGrid'),$('#resultGrid')]){
+  const zone=grid.parentElement;let gesture=null,suppress=false;
+  grid.addEventListener('change',e=>{const id=e.target.dataset.workSelect;if(!id)return;if(e.target.checked)selectedWorks.add(id);else selectedWorks.delete(id);sync();});
+  grid.addEventListener('click',e=>{const id=e.target.closest('[data-work-id]')?.dataset.workId;if(!id)return;const b=e.target.closest('[data-one]');if(b){act(()=>run(b.dataset.one,[id]));return;}if(e.target.matches('[data-view]')){if(e.ctrlKey||e.metaKey||e.shiftKey){if(selectedWorks.has(id))selectedWorks.delete(id);else selectedWorks.add(id);sync();return;}view(history.find(r=>r.id===id));}});
+  if(grid.id==='resultGrid'){
+   grid.addEventListener('dragstart',e=>{const img=e.target.closest('img[data-view]');if(!img)return;e.preventDefault();act(()=>window.api.dragPreview(img.dataset.view));});
+   continue;
+  }
+  zone.addEventListener('click',e=>{if(!suppress)return;suppress=false;e.stopImmediatePropagation();e.preventDefault();},true);
+  zone.addEventListener('pointerdown',e=>{if(e.button!==0||!e.isPrimary||e.target.closest('button,input,label,select,.batch-actions,.page-header,.folder-browser,.preview-top')||(!grid.contains(e.target)&&e.target!==zone))return;const scroller=document.querySelector('main');gesture={id:e.pointerId,x:e.clientX,y:e.clientY+scroller.scrollTop,clientX:e.clientX,clientY:e.clientY,base:e.ctrlKey||e.metaKey||e.shiftKey?new Set(selectedWorks):new Set(),scroller};});
+  function paint(){if(!gesture?.box)return;const g=gesture,y=g.y-g.scroller.scrollTop,x1=Math.min(g.x,g.clientX),x2=Math.max(g.x,g.clientX),y1=Math.min(y,g.clientY),y2=Math.max(y,g.clientY);Object.assign(g.box.style,{left:x1+'px',top:y1+'px',width:x2-x1+'px',height:y2-y1+'px'});selectedWorks.clear();g.base.forEach(id=>selectedWorks.add(id));for(const c of items(grid)){const r=c.getBoundingClientRect();if(r.left<x2&&r.right>x1&&r.top<y2&&r.bottom>y1)selectedWorks.add(c.dataset.workId);}sync();}
+  window.addEventListener('pointermove',e=>{if(!gesture||gesture.id!==e.pointerId)return;const g=gesture;g.clientX=e.clientX;g.clientY=e.clientY;if(!g.box&&Math.hypot(e.clientX-g.x,e.clientY+g.scroller.scrollTop-g.y)<5)return;if(!g.box){g.box=document.createElement('div');g.box.className='selection-box';document.body.append(g.box);zone.setPointerCapture(e.pointerId);}paint();});
+  document.querySelector('main').addEventListener('scroll',paint);
+  function end(e){if(!gesture||gesture.id!==e.pointerId)return;if(gesture.box){gesture.box.remove();if(e.type==='pointerup'){suppress=true;setTimeout(()=>suppress=false,0);}}gesture=null;}
+  window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
+ }
+ const viewer=$('#viewer'), viewerActions=$('#viewerActions');
+ function runForWork(action,id){if(!history.some(r=>r.id===id))return;if(action==='edit'&&viewer.open)viewer.close();return run(action,[id]);}
+ viewerActions.innerHTML=buttons('data-view-action');
+ viewerActions.addEventListener('click',e=>{const b=e.target.closest('[data-view-action]');if(b&&current)act(()=>runForWork(b.dataset.viewAction,current.id));});
+ window.gallery={buttons,sync,runForWork};
+})();

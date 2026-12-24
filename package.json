@@ -1,0 +1,42 @@
+{
+  "name": "inspiration-canvas",
+  "version": "21.0.0",
+  "description": "A Windows image generation workbench for GPT image workflows",
+  "main": "src/main.js",
+  "author": "Image Studio",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "pack": "electron-builder --dir",
+    "build:win": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^35.1.2",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.imagestudio.gpt.v21",
+    "productName": "Inspiration Canvas",
+    "asar": true,
+    "directories": { "output": "release" },
+    "files": ["src/**/*", "package.json"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "artifactName": "ImageStudio-Setup-${version}.${ext}",
+      "icon": "src/assets/app.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Inspiration Canvas",
+      "installerIcon": "src/assets/app.ico",
+      "uninstallerIcon": "src/assets/app.ico"
+    }
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0"
+  }
+}

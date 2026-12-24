@@ -1,0 +1,3 @@
+const {randomUUID}=require('crypto');
+function validateLibrary(value){const list=Array.isArray(value)?value:value?.categories;if(!Array.isArray(list)||list.length>100)throw Error('提示词库必须包含分类数组，最多100类');let total=0;return list.map(c=>{if(!c||typeof c.name!=='string'||!c.name.trim()||c.name.length>100||!Array.isArray(c.items))throw Error('分类名称或条目格式无效');return{id:randomUUID(),name:c.name.trim(),items:c.items.map(t=>{if(++total>3000)throw Error('最多导入3000条提示词');if(!t||typeof t.name!=='string'||!t.name.trim()||t.name.length>100||typeof t.text!=='string'||!t.text.trim()||t.text.length>4000)throw Error('提示词名称或内容无效（内容最多4000字）');return{id:randomUUID(),name:t.name.trim(),text:t.text};})};});}
+module.exports={validateLibrary};

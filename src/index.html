@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>灵感画布</title>
+  <link rel="stylesheet" href="styles.css" /><link rel="stylesheet" href="v2.css" /><link rel="stylesheet" href="v3.css" /><link rel="stylesheet" href="v4.css" /><link rel="stylesheet" href="v5.css" />
+<style>#optimizePrompt{border:1px solid #d9b59b;background:#fff5eb;color:#a76c48;border-radius:8px;padding:8px;font-size:11px;cursor:pointer;white-space:nowrap}#optimizePrompt:disabled{opacity:.5}.prompt-head-actions{flex-wrap:wrap}.section-label{flex-wrap:wrap}</style><style>.batch-actions{display:flex;gap:6px;flex-wrap:wrap;padding:10px}.batch-actions button{padding:6px 9px;border:1px solid #dacbbb;border-radius:7px;background:#fffaf4;color:#8a6850;font-size:11px;cursor:pointer}.batch-actions button:disabled{opacity:.4}.work-select{display:flex;gap:5px;align-items:center;padding:7px 10px;font-size:11px;color:#896d58;background:#faf5ee}#optimizerModel{min-width:0;flex:1;width:100px;padding:10px;border:0;background:transparent}.input-with-action button{white-space:nowrap}</style><style>.model-picker #optimizerModel{width:100%;height:42px;border:1px solid #d6cabb;background:white;padding:0 12px;cursor:text}.model-actions{display:flex;gap:10px;margin-top:9px;flex-wrap:wrap}.model-actions button{position:static;border:1px solid #d8c7b7;border-radius:7px;background:#fbf4ec;color:#926849;padding:8px 14px;cursor:pointer}.model-actions button:disabled{opacity:.5}.modal{max-height:calc(100vh - 60px);overflow-y:auto}input,textarea,select,button{-webkit-app-region:no-drag}</style><link rel="stylesheet" href="reference-images.css"><link rel="stylesheet" href="work-actions.css"><link rel="stylesheet" href="v15.css"><link rel="stylesheet" href="gallery.css"><link rel="stylesheet" href="v17.css"><link rel="stylesheet" href="v18.css"><link rel="stylesheet" href="v19.css"><style>#resultGrid img[data-view]{cursor:grab}#resultGrid img[data-view]:active{cursor:grabbing}</style></head>
+<body>
+  <div class="title-drag"><span class="title-mark">✦</span> 灵感画布 <span class="title-sub">IMAGE STUDIO</span></div>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><img class="logo" src="assets/app.png" alt="灵感画布"><div><strong>灵感画布</strong><small>IMAGE STUDIO · V21</small></div></div>
+      <nav>
+        <button class="nav-item active" data-page="create"><span>◈</span> 创作工作台</button>
+        <button class="nav-item" data-page="history"><span>▱</span> 历史作品 <em id="historyCount">0</em></button><div id="collectionsNav"><button class="nav-item" id="collectionRoot"><span>☆</span> 收藏夹</button><div id="collectionTree" aria-label="收藏夹目录树"></div></div>
+      </nav>
+      <div class="sidebar-bottom">
+        <button class="nav-item" id="openSettings"><span>⚙</span> 接口设置</button>
+        <div class="status-row"><i id="statusDot"></i><span id="statusText">尚未连接</span></div>
+      </div>
+    </aside>
+
+    <main>
+      <section class="page active" id="createPage">
+        <header class="page-header">
+          <div><p class="eyebrow">CREATE WITH AI</p><h1>让想象，即刻成真。</h1><p>描述你的灵感，剩下的交给画布。</p></div>
+          <button class="connection-pill" id="queueButton" aria-expanded="false" aria-controls="queuePanel">任务队列 <b id="queueCount">0</b></button>
+        </header>
+
+        <div class="workspace">
+          <section class="composer card">
+            <div class="section-label"><span>01</span><div><b>描述画面</b><small>把脑海中的场景写下来</small></div><div class="prompt-head-actions"><button id="clearPrompt" title="清空描述与所选提示词，不删除提示词库">一键清空</button><button id="optimizePrompt">优化提示词</button><button id="generateBtn" class="generate-btn"><span class="spark">✦</span><span>加入生成队列</span><small>Ctrl + Enter</small></button></div></div>
+            <div class="prompt-wrap">
+              <div class="prompt-stack"><div id="promptMirror" aria-hidden="true"></div><textarea id="prompt" maxlength="4000" placeholder="例如：保留 @图1 的产品主体，把背景换成洁白的摄影棚，光线参考 @图2。也可以不引用图片，直接描述想生成的画面。"></textarea></div>
+              <div id="referenceMenu" class="reference-menu" hidden></div>
+              <div class="prompt-footer"><span><b id="charCount">0</b> / 4000</span></div>
+            </div>
+
+            <div id="referencePanel" class="reference-panel" tabindex="0" aria-label="参考图片区">
+              <div class="reference-head"><b>参考图</b><label>上传图片<input type="file" id="referenceFiles" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" multiple></label><label>选择文件夹<input type="file" id="referenceFolder" webkitdirectory multiple></label></div>
+              <p>拖入图片或 Ctrl+V 粘贴。只有一张图时自动参考；多张图时请在描述中用 @指定，也可点击缩略图插入引用。拖动改编号不会改写描述。</p>
+              <div id="referenceList" class="reference-list"></div>
+            </div>
+            <div class="divider"></div>
+<div class="section-label"><span>02</span><div><b>提示词</b><small>两级选择 · 拖动排序 · 普通提示词多选</small></div></div>
+<div class="prompt-panels"><div id="categories"></div><div class="prompt-options"><div id="specPanel"><b>规格尺寸 <em>必选</em></b><label>画面比例</label><div id="ratio" class="choice-tags" role="radiogroup" aria-label="画面比例"></div><label>分辨率</label><div id="resolution" class="choice-tags" role="radiogroup" aria-label="分辨率"></div><p id="sizeLabel"></p><label class="pixel-option"><input id="normalizePixels" type="checkbox" checked>按所选像素保存（必要时本地重采样）</label><small>短边按比例计算，实际请求像素如下。接口可能只返回较小尺寸。</small></div><div id="templateOptions" class="hidden"></div></div></div><div class="template-actions"><button id="addCategory">＋ 分类</button><button id="addTemplate">＋ 提示词</button><button id="deleteCategory">删除分类</button><button id="importTemplates">导入表格</button><button id="exportTemplates">导出表格</button></div>
+
+            <p class="privacy-note">🔒 密钥仅加密保存在你的电脑上</p>
+          </section>
+
+          <aside class="preview card" id="previewPanel">
+            <div class="preview-top"><div><span class="live-dot"></span>创作预览</div><small>全部历史 · 最新在上</small></div>
+            <div class="batch-actions"><button data-select-all>全选</button><button data-select-none>取消选择</button></div><div class="empty-state" id="emptyState"><div class="empty-art"><span>✦</span><i></i><i></i><i></i></div><h3>等待你的灵感</h3><p>生成的作品将在这里呈现</p><div class="tips"><b>小提示</b><span>试试描述主体、环境、光线与风格，画面会更加贴近想象。</span></div></div>
+            <div class="loading-state hidden" id="loadingState"><div class="orb"><i></i></div><h3>正在描绘你的想象</h3><p>这可能需要一点时间，请稍候…</p><div class="progress"><i></i></div></div>
+            <div class="result-grid hidden" id="resultGrid"></div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="page" id="historyPage">
+        <header class="page-header history-head"><div><p class="eyebrow">YOUR CREATIONS</p><h1>历史作品</h1><p>每一次灵感，都值得被收藏。</p></div><small id="workDirLabel"></small></header>
+        <div class="folder-browser" id="folderBrowser" hidden><div class="folder-path"><button type="button" id="folderUp">↑ 上一级</button><span id="folderBreadcrumb"></span><button type="button" id="folderCreate">新建文件夹</button></div><div class="folder-controls"><input id="folderSearch" type="search" placeholder="搜索所有收藏夹（名称或路径）" aria-label="搜索所有收藏夹"><select id="folderSort" aria-label="收藏夹排序"><option value="manual">自定义顺序</option><option value="name">按名称</option><option value="count">按图片数</option></select><button type="button" id="folderView" aria-pressed="false">网格视图</button><output id="folderCount"></output></div><div id="folderTiles"></div></div><p class="collection-caption" id="collectionCaption">全部作品</p><div class="batch-actions"><button data-select-all>全选</button><button data-select-none>取消选择</button></div><div class="history-grid" id="historyGrid"></div>
+        <div class="history-empty hidden" id="historyEmpty"><span>▱</span><h2>还没有历史作品</h2><p>去创作工作台生成你的第一幅作品吧</p></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal">
+      <div class="modal-head"><div><p class="eyebrow">CONNECTION</p><h2>连接你的图像模型</h2></div><button id="closeSettings">×</button></div>
+      <p class="modal-intro">填入 API Key 与端点地址，即可开启创作。兼容 OpenAI API 格式的服务。</p>
+      <label class="field"><span>API Key</span><div class="input-with-action"><input id="apiKey" type="password" placeholder="sk-..." autocomplete="off" /><button id="toggleKey">显示</button></div><small>通过 Windows 安全存储加密，仅保存在本机</small></label>
+      <label class="field"><span>端点地址</span><input id="endpoint" type="url" placeholder="https://api.openai.com/v1" /><small>请填写到版本路径，末尾不需要 /</small></label>
+      <label class="field"><span>提示词优化模型</span><div class="model-picker"><input id="optimizerModel" list="optimizerModels" placeholder="获取后选择，或直接输入模型 ID" autocomplete="off"><datalist id="optimizerModels"></datalist><div class="model-actions"><button type="button" id="syncModels">获取模型</button><button type="button" id="testModel">测试模型（可选）</button></div></div><small>点击获取模型后，在上方输入框中选择或输入模型 ID，然后保存。支持输入关键词筛选候选项。测试为可选操作，可能计费。</small><small id="modelStatus">尚未同步模型</small></label><div class="field"><span>生图模型</span><select id="model"><option value="gpt-image-2.5-sunburst">gpt-image-2.5-sunburst</option></select><div class="model-actions"><button type="button" id="syncImageModels">获取生图模型</button></div><small id="imageModelStatus">默认：gpt-image-2.5-sunburst。获取后仅列出名称包含 image 的模型（不区分大小写），选好后保存。</small></div>
+      <label class="field"><span>保存工作目录</span><div class="directory-row"><input id="directory" readonly placeholder="请选择保存图片的文件夹"><button id="pickDirectory">选择</button></div><small>图片自动保存；切换目录不会移除已有历史记录</small></label><div class="test-result hidden" id="testResult"></div>
+      <div class="modal-actions"><button class="primary-btn" id="saveSettings">保存并开始创作</button></div>
+    </div>
+  </div>
+
+<aside id="queuePanel" class="queue-panel hidden"><div class="queue-head"><h3>任务队列</h3><button id="closeQueue" aria-label="关闭队列">×</button></div><small>每次1张 · 串行处理 · 退出不保留未完成任务</small><div id="jobs"></div></aside>
+<dialog id="viewer"><header><b id="viewInfo">图片查看</b><div class="viewer-tools"><div class="viewer-zoom" aria-label="缩放工具"><button id="zoomOut" title="缩小">−</button><span id="zoomLabel"></span><button id="zoomIn" title="放大">＋</button><button id="fitImage">适应</button></div><div id="viewerActions" class="work-icons" role="group" aria-label="当前图片操作"></div><button id="closeViewer">关闭</button></div></header><div id="viewArea"><img id="largeImage"></div></dialog>
+<div class="toast" id="toast"></div>
+  <dialog id="detailsDialog" aria-labelledby="detailsTitle"><header class="detail-head"><h2 id="detailsTitle">作品详情</h2><div id="detailsNav"><button type="button" id="prevDetail">上一张</button><span id="detailsIndex"></span><button type="button" id="nextDetail">下一张</button></div><button type="button" id="closeDetails">关闭</button></header><div id="detailsContent"></div></dialog>
+  <div id="collectionMenu" hidden class="work-menu"><button data-folder-action="create">新建收藏夹</button><button data-folder-action="delete">删除收藏夹</button><button data-folder-action="export">导出收藏夹</button></div>
+  <div id="workMenu" hidden class="work-menu"></div>
+  <dialog id="collectDialog" class="ask"><h3>收藏到文件夹</h3><input id="collectSearch" type="search" placeholder="搜索收藏夹路径" aria-label="搜索目标收藏夹"><p id="collectLocation" aria-live="polite"></p><div id="collectTarget" aria-label="目标收藏夹"></div><button id="newCollectHere">新建收藏夹</button><button id="confirmCollect">确定</button><button id="cancelCollect">取消</button></dialog>
+  <script src="templates.js"></script><script src="renderer.js"></script><script src="reference-images.js"></script><script src="work-actions.js"></script><script src="gallery.js"></script>
+</body>
+</html>
