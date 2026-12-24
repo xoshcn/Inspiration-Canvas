@@ -17,12 +17,24 @@
   },
   "build": {
     "appId": "com.imagestudio.gpt.v21",
-    "productName": "Inspiration Canvas",
+    "productName": "灵感画布",
     "asar": true,
-    "directories": { "output": "release" },
-    "files": ["src/**/*", "package.json"],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "artifactName": "ImageStudio-Setup-${version}.${ext}",
       "icon": "src/assets/app.ico"
     },
@@ -31,7 +43,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Inspiration Canvas",
+      "shortcutName": "灵感画布",
       "installerIcon": "src/assets/app.ico",
       "uninstallerIcon": "src/assets/app.ico"
     }
