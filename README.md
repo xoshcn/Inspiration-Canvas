@@ -14,7 +14,6 @@ Inspiration Canvas 是一个用于图像创作和提示词管理的 Windows 工�
 
 ![Inspiration Canvas 接口设置](docs/connection-settings.png)
 
-第二张公开截图已遮盖本机工作目录，截图中没有填写 API Key。
 
 ## 使用方法
 
